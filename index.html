@@ -1,0 +1,1235 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GrammaBlox: l’analisi del nome</title>
+<meta name="claude:search" content="Gioco di analisi grammaticale del nome in italiano per la prima media. Si classificano i nomi con grandi pulsanti a blocchi, si vincono fette di pizza e si legge la correzione. Grafica colorata a mattoncini.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--cielo:#8fd3ff;--prato:#4cbb4a;--pan:#f2f4f5;--riga:#dde2e6;--testo:#232527;--blu:#0a74e8;--ok:#17893a;--no:#d62f2f;--oro:#ffc928;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--cielo:#14284a;--prato:#245c2a;--pan:#2b2d31;--riga:#3a3d42;--testo:#f5f6f7;--ok:#4ade80;--no:#ff7b7b;color-scheme:dark}}
+:root[data-theme="dark"]{--cielo:#14284a;--prato:#245c2a;--pan:#2b2d31;--riga:#3a3d42;--testo:#f5f6f7;--ok:#4ade80;--no:#ff7b7b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Fredoka,"Trebuchet MS",sans-serif;font-weight:500;color:var(--testo);background:linear-gradient(var(--cielo) 75%,var(--prato) 75%) fixed}
+main{max-width:720px;margin:auto;padding:14px}
+.pan{background:var(--pan);border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 6px 0 #0004}
+.hud{display:flex;justify-content:space-between;gap:8px}
+.barra{height:14px;background:var(--riga);border-radius:4px;margin-top:8px;overflow:hidden}
+.barra i{display:block;height:100%;background:#2fc54f;transition:width .3s}
+.eroe{display:flex;gap:16px;align-items:center}
+h1{margin:0;font-size:clamp(1.6rem,7vw,2.6rem);overflow-wrap:anywhere}
+.av{flex:none;width:64px;display:grid;justify-items:center}
+.av b{display:block}
+.testa{width:34px;height:30px;background:#ffd23f;border-radius:6px;color:#222;text-align:center;font-size:14px;line-height:30px}
+.busto{width:46px;height:36px;background:#7b4ce0;border-inline:9px solid #ffd23f}
+.gambe{width:28px;height:26px;background:linear-gradient(90deg,#27a79a 46%,transparent 46% 54%,#27a79a 54%)}
+.salta{animation:s .5s 2}@keyframes s{50%{transform:translateY(-16px)}}
+.riga{display:flex;flex-wrap:wrap;gap:8px;padding:9px 0;border-bottom:3px solid var(--riga)}
+button{font:inherit;font-size:1rem;flex:1 1 90px;padding:10px;border:0;border-radius:8px;background:var(--riga);color:var(--testo);box-shadow:0 4px 0 #0005;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
+button:focus-visible{outline:3px solid var(--oro)}
+button[aria-pressed=true],.via{background:var(--blu);color:#fff}
+button.giusto{background:#17893a;color:#fff}
+button.sbagliato{background:#d62f2f;color:#fff;text-decoration:line-through}
+button:disabled{cursor:default}
+.via{width:100%;font-size:1.3rem;margin-top:12px}
+#esito{margin:10px 0 0;font-size:1.1rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+dialog{width:min(480px,94vw);max-height:90vh;border:0;border-radius:12px;padding:16px;background:var(--pan);color:var(--testo);box-shadow:0 8px 0 #0006}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 8px}
+dialog li{padding:6px 0;border-bottom:2px solid var(--riga);color:var(--ok)}
+dialog li.err{color:var(--no)}
+dialog ul{list-style:none;padding:0;margin:0}
+.op{display:flex;gap:6px;flex:1 1 170px}
+.op button:first-child{flex:1}
+.op .aiuto{flex:0 0 46px;background:var(--oro);color:#222;font-size:1.3rem;font-weight:700}
+</style>
+</head>
+<body>
+<section id="benvenuto" style="max-width:720px;margin:auto;padding:14px">
+<div class="pan">
+<h1>Benvenuto in GrammaBlox!</h1>
+<p>In questo gioco devi fare l’<b>analisi grammaticale del nome</b>. Per ogni parola rispondi a sette domande, una alla volta:</p>
+<ul>
+<li>è comune o proprio?</li>
+<li>è di persona, animale o cosa?</li>
+<li>è maschile o femminile?</li>
+<li>è singolare o plurale?</li>
+<li>è concreto o astratto?</li>
+<li>è individuale o collettivo?</li>
+<li>è primitivo, derivato, alterato o composto?</li>
+</ul>
+<p>Se hai un dubbio, premi il <b>?</b> accanto a una scelta. Analizzerai 10 parole e vincerai una fetta di pizza 🍕 per ogni risposta giusta, più 3 fette in regalo per ogni parola senza errori.</p>
+<button class="via" id="inizia">Inizia il gioco</button>
+</div>
+</section>
+<main hidden>
+<div class="pan hud"><span id="liv"></span><span id="mon"></span><span id="serie"></span></div>
+<div class="pan">
+<div class="eroe"><div class="av" id="av" aria-hidden="true"><b class="testa">• ‿ •</b><b class="busto"></b><b class="gambe"></b></div><div><h1 id="nome"></h1><div id="sotto">Scegli una risposta in ogni riga.</div></div></div>
+<div class="barra"><i id="xp"></i></div>
+</div>
+<div class="pan"><div id="scelte"></div><p id="esito" aria-live="polite"></p><button class="via" id="cont" hidden></button><button class="via" id="via"></button></div>
+</main>
+<dialog id="info" aria-labelledby="itit"><h2 id="itit"></h2><p id="itesto"></p><form method="dialog"><button class="via">Ho capito</button></form></dialog>
+<dialog id="fin" aria-labelledby="tit"><h2 id="tit"></h2><ul id="lista"></ul><p id="nota"></p><button class="via" id="avanti"></button></dialog>
+<script>
+const CAT=[["Comune","Proprio"],["Persona","Animale","Cosa"],["Maschile","Femminile"],["Singolare","Plurale"],["Concreto","Astratto"],["Individuale","Collettivo"],["Primitivo","Derivato","Alterato","Composto"]];
+// codice: indice della risposta per ciascuna riga
+const NOMI=`bambino|0000000
+bambini|0001000
+ragazzo|0000000
+ragazzi|0001000
+maestro|0000000
+maestri|0001000
+nonno|0000000
+nonni|0001000
+zio|0000000
+zii|0001000
+cugino|0000000
+cugini|0001000
+uomo|0000000
+uomini|0001000
+amico|0000000
+amici|0001000
+vicino|0000000
+vicini|0001000
+sindaco|0000000
+sindaci|0001000
+medico|0000000
+medici|0001000
+cuoco|0000000
+cuochi|0001000
+pilota|0020000
+piloti|0021000
+poeta|0000000
+poeti|0001000
+principe|0000000
+principi|0001000
+mago|0000000
+maghi|0001000
+pirata|0000000
+pirati|0001000
+soldato|0000000
+soldati|0001000
+marito|0000000
+mariti|0001000
+fratello|0000000
+fratelli|0001000
+figlio|0000000
+figli|0001000
+alunno|0000000
+alunni|0001000
+professore|0000000
+professori|0001000
+pittore|0000000
+pittori|0001000
+attore|0000000
+attori|0001000
+autista|0020000
+autisti|0021000
+sarto|0000000
+sarti|0001000
+cavaliere|0000000
+cavalieri|0001000
+ladro|0000000
+ladri|0001000
+eroe|0000000
+eroi|0001000
+nano|0000000
+nani|0001000
+gigante|0000000
+giganti|0001000
+frate|0000000
+frati|0001000
+monaco|0000000
+monaci|0001000
+giudice|0020000
+giudici|0021000
+chirurgo|0000000
+chirurghi|0001000
+architetto|0000000
+architetti|0001000
+idraulico|0000000
+idraulici|0001000
+bambina|0010000
+bambine|0011000
+ragazza|0010000
+ragazze|0011000
+maestra|0010000
+maestre|0011000
+nonna|0010000
+nonne|0011000
+zia|0010000
+zie|0011000
+cugina|0010000
+cugine|0011000
+mamma|0010000
+mamme|0011000
+donna|0010000
+donne|0011000
+amica|0010000
+amiche|0011000
+sorella|0010000
+sorelle|0011000
+figlia|0010000
+figlie|0011000
+alunna|0010000
+alunne|0011000
+regina|0010000
+regine|0011000
+principessa|0010000
+principesse|0011000
+strega|0010000
+streghe|0011000
+fata|0010000
+fate|0011000
+moglie|0010000
+mogli|0011000
+suora|0010000
+suore|0011000
+dottoressa|0010000
+dottoresse|0011000
+professoressa|0010000
+professoresse|0011000
+pittrice|0010000
+pittrici|0011000
+attrice|0010000
+attrici|0011000
+sarta|0010000
+sarte|0011000
+cuoca|0010000
+cuoche|0011000
+sposa|0010000
+spose|0011000
+gatto|0100000
+gatti|0101000
+cane|0100000
+cani|0101000
+cavallo|0100000
+cavalli|0101000
+leone|0100000
+leoni|0101000
+elefante|0100000
+elefanti|0101000
+lupo|0100000
+lupi|0101000
+orso|0100000
+orsi|0101000
+topo|0100000
+topi|0101000
+coniglio|0100000
+conigli|0101000
+asino|0100000
+asini|0101000
+maiale|0100000
+maiali|0101000
+toro|0100000
+tori|0101000
+gallo|0100000
+galli|0101000
+pulcino|0100000
+pulcini|0101000
+pesce|0100000
+pesci|0101000
+delfino|0100000
+delfini|0101000
+squalo|0100000
+squali|0101000
+coccodrillo|0100000
+coccodrilli|0101000
+serpente|0100000
+serpenti|0101000
+pinguino|0100000
+pinguini|0101000
+gufo|0100000
+gufi|0101000
+corvo|0100000
+corvi|0101000
+passero|0100000
+passeri|0101000
+pappagallo|0100000
+pappagalli|0101000
+cigno|0100000
+cigni|0101000
+ragno|0100000
+ragni|0101000
+grillo|0100000
+grilli|0101000
+bruco|0100000
+bruchi|0101000
+cammello|0100000
+cammelli|0101000
+cervo|0100000
+cervi|0101000
+cinghiale|0100000
+cinghiali|0101000
+riccio|0100000
+ricci|0101000
+castoro|0100000
+castori|0101000
+canguro|0100000
+canguri|0101000
+polpo|0100000
+polpi|0101000
+granchio|0100000
+granchi|0101000
+fagiano|0100000
+fagiani|0101000
+merlo|0100000
+merli|0101000
+bue|0100000
+buoi|0101000
+mulo|0100000
+muli|0101000
+pipistrello|0100000
+pipistrelli|0101000
+scoiattolo|0100000
+scoiattoli|0101000
+ghiro|0100000
+ghiri|0101000
+mucca|0110000
+mucche|0111000
+pecora|0110000
+pecore|0111000
+capra|0110000
+capre|0111000
+gallina|0110000
+galline|0111000
+oca|0110000
+oche|0111000
+anatra|0110000
+anatre|0111000
+tigre|0110000
+tigri|0111000
+giraffa|0110000
+giraffe|0111000
+zebra|0110000
+zebre|0111000
+scimmia|0110000
+scimmie|0111000
+volpe|0110000
+volpi|0111000
+balena|0110000
+balene|0111000
+foca|0110000
+foche|0111000
+rana|0110000
+rane|0111000
+farfalla|0110000
+farfalle|0111000
+ape|0110000
+api|0111000
+formica|0110000
+formiche|0111000
+mosca|0110000
+mosche|0111000
+zanzara|0110000
+zanzare|0111000
+lumaca|0110000
+lumache|0111000
+tartaruga|0110000
+tartarughe|0111000
+lucertola|0110000
+lucertole|0111000
+aquila|0110000
+aquile|0111000
+rondine|0110000
+rondini|0111000
+banco|0200000
+banchi|0201000
+quaderno|0200000
+quaderni|0201000
+libro|0200000
+libri|0201000
+zaino|0200000
+zaini|0201000
+gesso|0200000
+gessi|0201000
+foglio|0200000
+fogli|0201000
+tavolo|0200000
+tavoli|0201000
+letto|0200000
+letti|0201000
+armadio|0200000
+armadi|0201000
+divano|0200000
+divani|0201000
+specchio|0200000
+specchi|0201000
+quadro|0200000
+quadri|0201000
+piatto|0200000
+piatti|0201000
+bicchiere|0200000
+bicchieri|0201000
+coltello|0200000
+coltelli|0201000
+cucchiaio|0200000
+cucchiai|0201000
+tetto|0200000
+tetti|0201000
+muro|0200000
+muri|0201000
+balcone|0200000
+balconi|0201000
+giardino|0200000
+giardini|0201000
+albero|0200000
+alberi|0201000
+fiore|0200000
+fiori|0201000
+prato|0200000
+prati|0201000
+bosco|0200000
+boschi|0201000
+monte|0200000
+monti|0201000
+fiume|0200000
+fiumi|0201000
+lago|0200000
+laghi|0201000
+mare|0200000
+mari|0201000
+sasso|0200000
+sassi|0201000
+sole|0200000
+soli|0201000
+treno|0200000
+treni|0201000
+aereo|0200000
+aerei|0201000
+motore|0200000
+motori|0201000
+telefono|0200000
+telefoni|0201000
+pallone|0200000
+palloni|0201000
+gioco|0200000
+giochi|0201000
+cappello|0200000
+cappelli|0201000
+vestito|0200000
+vestiti|0201000
+guanto|0200000
+guanti|0201000
+stivale|0200000
+stivali|0201000
+ombrello|0200000
+ombrelli|0201000
+orologio|0200000
+orologi|0201000
+anello|0200000
+anelli|0201000
+pane|0200000
+pani|0201000
+biscotto|0200000
+biscotti|0201000
+gelato|0200000
+gelati|0201000
+limone|0200000
+limoni|0201000
+fungo|0200000
+funghi|0201000
+dente|0200000
+denti|0201000
+naso|0200000
+nasi|0201000
+occhio|0200000
+occhi|0201000
+piede|0200000
+piedi|0201000
+cuore|0200000
+cuori|0201000
+ponte|0200000
+ponti|0201000
+castello|0200000
+castelli|0201000
+museo|0200000
+musei|0201000
+negozio|0200000
+negozi|0201000
+mercato|0200000
+mercati|0201000
+paese|0200000
+paesi|0201000
+martello|0200000
+martelli|0201000
+chiodo|0200000
+chiodi|0201000
+secchio|0200000
+secchi|0201000
+cuscino|0200000
+cuscini|0201000
+tappeto|0200000
+tappeti|0201000
+vaso|0200000
+vasi|0201000
+cancello|0200000
+cancelli|0201000
+sentiero|0200000
+sentieri|0201000
+astuccio|0200000
+astucci|0201000
+righello|0200000
+righelli|0201000
+diario|0200000
+diari|0201000
+compasso|0200000
+compassi|0201000
+frigorifero|0200000
+frigoriferi|0201000
+forno|0200000
+forni|0201000
+cassetto|0200000
+cassetti|0201000
+gradino|0200000
+gradini|0201000
+camino|0200000
+camini|0201000
+cortile|0200000
+cortili|0201000
+orto|0200000
+orti|0201000
+campo|0200000
+campi|0201000
+deserto|0200000
+deserti|0201000
+vulcano|0200000
+vulcani|0201000
+pianeta|0200000
+pianeti|0201000
+cielo|0200000
+cieli|0201000
+semaforo|0200000
+semafori|0201000
+binario|0200000
+binari|0201000
+porto|0200000
+porti|0201000
+faro|0200000
+fari|0201000
+remo|0200000
+remi|0201000
+casco|0200000
+caschi|0201000
+pattino|0200000
+pattini|0201000
+tamburo|0200000
+tamburi|0201000
+flauto|0200000
+flauti|0201000
+dado|0200000
+dadi|0201000
+zucchero|0200000
+zuccheri|0201000
+formaggio|0200000
+formaggi|0201000
+riso|0200000
+risi|0201000
+carciofo|0200000
+carciofi|0201000
+gomito|0200000
+gomiti|0201000
+polso|0200000
+polsi|0201000
+collo|0200000
+colli|0201000
+stomaco|0200000
+stomaci|0201000
+scuola|0210000
+scuole|0211000
+penna|0210000
+penne|0211000
+matita|0210000
+matite|0211000
+gomma|0210000
+gomme|0211000
+lavagna|0210000
+lavagne|0211000
+cattedra|0210000
+cattedre|0211000
+sedia|0210000
+sedie|0211000
+porta|0210000
+porte|0211000
+finestra|0210000
+finestre|0211000
+casa|0210000
+case|0211000
+stanza|0210000
+stanze|0211000
+cucina|0210000
+cucine|0211000
+lampada|0210000
+lampade|0211000
+forchetta|0210000
+forchette|0211000
+pentola|0210000
+pentole|0211000
+bottiglia|0210000
+bottiglie|0211000
+tazza|0210000
+tazze|0211000
+scala|0210000
+scale|0211000
+strada|0210000
+strade|0211000
+piazza|0210000
+piazze|0211000
+chiesa|0210000
+chiese|0211000
+torre|0210000
+torri|0211000
+nave|0210000
+navi|0211000
+barca|0210000
+barche|0211000
+bicicletta|0210000
+biciclette|0211000
+ruota|0210000
+ruote|0211000
+palla|0210000
+palle|0211000
+bambola|0210000
+bambole|0211000
+maglia|0210000
+maglie|0211000
+gonna|0210000
+gonne|0211000
+giacca|0210000
+giacche|0211000
+scarpa|0210000
+scarpe|0211000
+borsa|0210000
+borse|0211000
+chiave|0210000
+chiavi|0211000
+collana|0210000
+collane|0211000
+mela|0210000
+mele|0211000
+pera|0210000
+pere|0211000
+banana|0210000
+banane|0211000
+fragola|0210000
+fragole|0211000
+pizza|0210000
+pizze|0211000
+torta|0210000
+torte|0211000
+mano|0210000
+mani|0211000
+bocca|0210000
+bocche|0211000
+gamba|0210000
+gambe|0211000
+testa|0210000
+teste|0211000
+montagna|0210000
+montagne|0211000
+collina|0210000
+colline|0211000
+isola|0210000
+isole|0211000
+spiaggia|0210000
+spiagge|0211000
+pianta|0210000
+piante|0211000
+foglia|0210000
+foglie|0211000
+rosa|0210000
+rose|0211000
+stella|0210000
+stelle|0211000
+luna|0210000
+lune|0211000
+nuvola|0210000
+nuvole|0211000
+pietra|0210000
+pietre|0211000
+candela|0210000
+candele|0211000
+coperta|0210000
+coperte|0211000
+valigia|0210000
+valigie|0211000
+merenda|0210000
+merende|0211000
+minestra|0210000
+minestre|0211000
+insalata|0210000
+insalate|0211000
+patata|0210000
+patate|0211000
+carota|0210000
+carote|0211000
+cipolla|0210000
+cipolle|0211000
+zucca|0210000
+zucche|0211000
+ciliegia|0210000
+ciliegie|0211000
+arancia|0210000
+arance|0211000
+pesca|0210000
+pesche|0211000
+noce|0210000
+noci|0211000
+castagna|0210000
+castagne|0211000
+spalla|0210000
+spalle|0211000
+pancia|0210000
+pance|0211000
+schiena|0210000
+schiene|0211000
+lingua|0210000
+lingue|0211000
+fontana|0210000
+fontane|0211000
+siepe|0210000
+siepi|0211000
+grotta|0210000
+grotte|0211000
+cascata|0210000
+cascate|0211000
+pioggia|0210000
+piogge|0211000
+neve|0210000
+nevi|0211000
+tenda|0210000
+tende|0211000
+mensola|0210000
+mensole|0211000
+spugna|0210000
+spugne|0211000
+spazzola|0210000
+spazzole|0211000
+sciarpa|0210000
+sciarpe|0211000
+cintura|0210000
+cinture|0211000
+tasca|0210000
+tasche|0211000
+chitarra|0210000
+chitarre|0211000
+tromba|0210000
+trombe|0211000
+trottola|0210000
+trottole|0211000
+altalena|0210000
+altalene|0211000
+corda|0210000
+corde|0211000
+coraggio|0200100
+coraggi|0201100
+sogno|0200100
+sogni|0201100
+pensiero|0200100
+pensieri|0201100
+desiderio|0200100
+desideri|0201100
+affetto|0200100
+affetti|0201100
+amore|0200100
+amori|0201100
+odio|0200100
+odi|0201100
+dolore|0200100
+dolori|0201100
+ricordo|0200100
+ricordi|0201100
+errore|0200100
+errori|0201100
+dubbio|0200100
+dubbi|0201100
+orgoglio|0200100
+orgogli|0201100
+rispetto|0200100
+rispetti|0201100
+valore|0200100
+valori|0201100
+paura|0210100
+paure|0211100
+gioia|0210100
+gioie|0211100
+rabbia|0210100
+rabbie|0211100
+pace|0210100
+paci|0211100
+idea|0210100
+idee|0211100
+speranza|0210100
+speranze|0211100
+fantasia|0210100
+fantasie|0211100
+pazienza|0210100
+pazienze|0211100
+noia|0210100
+noie|0211100
+fede|0210100
+fedi|0211100
+calma|0210100
+calme|0211100
+popolo|0000010
+popoli|0001010
+esercito|0000010
+eserciti|0001010
+pubblico|0000010
+pubblici|0001010
+equipaggio|0000010
+equipaggi|0001010
+gruppo|0000010
+gruppi|0001010
+coro|0000010
+cori|0001010
+squadra|0010010
+squadre|0011010
+classe|0010010
+classi|0011010
+folla|0010010
+folle|0011010
+famiglia|0010010
+famiglie|0011010
+orchestra|0010010
+orchestre|0011010
+banda|0010010
+bande|0011010
+ciurma|0010010
+ciurme|0011010
+giuria|0010010
+giurie|0011010
+truppa|0010010
+truppe|0011010
+gregge|0100010
+greggi|0101010
+sciame|0100010
+sciami|0101010
+branco|0100010
+branchi|0101010
+stormo|0100010
+stormi|0101010
+mandria|0110010
+mandrie|0111010
+muta|0110010
+mute|0111010
+fauna|0110010
+faune|0111010
+arcipelago|0200010
+arcipelaghi|0201010
+mazzo|0200010
+mazzi|0201010
+flotta|0210010
+flotte|0211010
+flora|0210010
+flore|0211010
+collezione|0210010
+collezioni|0211010
+giornalaio|0000001|Deriva da «giornale».
+giornalai|0001001|Deriva da «giornale».
+fornaio|0000001|Deriva da «forno».
+fornai|0001001|Deriva da «forno».
+benzinaio|0000001|Deriva da «benzina».
+benzinai|0001001|Deriva da «benzina».
+macellaio|0000001|Deriva da «macello».
+macellai|0001001|Deriva da «macello».
+libraio|0000001|Deriva da «libro».
+librai|0001001|Deriva da «libro».
+calciatore|0000001|Deriva da «calcio».
+calciatori|0001001|Deriva da «calcio».
+portiere|0000001|Deriva da «porta».
+portieri|0001001|Deriva da «porta».
+giardiniere|0000001|Deriva da «giardino».
+giardinieri|0001001|Deriva da «giardino».
+barista|0000001|Deriva da «bar».
+baristi|0001001|Deriva da «bar».
+barbiere|0000001|Deriva da «barba».
+barbieri|0001001|Deriva da «barba».
+pescatore|0000001|Deriva da «pesca».
+pescatori|0001001|Deriva da «pesca».
+muratore|0000001|Deriva da «muro».
+muratori|0001001|Deriva da «muro».
+falegname|0000001|Deriva da «legno».
+falegnami|0001001|Deriva da «legno».
+pizzaiolo|0000001|Deriva da «pizza».
+pizzaioli|0001001|Deriva da «pizza».
+ferroviere|0000001|Deriva da «ferrovia».
+ferrovieri|0001001|Deriva da «ferrovia».
+fioraia|0010001|Deriva da «fiore».
+fioraie|0011001|Deriva da «fiore».
+lattaia|0010001|Deriva da «latte».
+lattaie|0011001|Deriva da «latte».
+fornaia|0010001|Deriva da «forno».
+fornaie|0011001|Deriva da «forno».
+giornalaia|0010001|Deriva da «giornale».
+giornalaie|0011001|Deriva da «giornale».
+pescivendola|0010001|Deriva da «pesce».
+pescivendole|0011001|Deriva da «pesce».
+canile|0200001|Deriva da «cane».
+canili|0201001|Deriva da «cane».
+pollaio|0200001|Deriva da «pollo».
+pollai|0201001|Deriva da «pollo».
+formicaio|0200001|Deriva da «formica».
+formicai|0201001|Deriva da «formica».
+porcile|0200001|Deriva da «porco».
+porcili|0201001|Deriva da «porco».
+calzaturificio|0200001|Deriva da «calzatura».
+calzaturifici|0201001|Deriva da «calzatura».
+campanile|0200001|Deriva da «campana».
+campanili|0201001|Deriva da «campana».
+libreria|0210001|Deriva da «libro».
+librerie|0211001|Deriva da «libro».
+pasticceria|0210001|Deriva da «pasticcio».
+pasticcerie|0211001|Deriva da «pasticcio».
+gelateria|0210001|Deriva da «gelato».
+gelaterie|0211001|Deriva da «gelato».
+macelleria|0210001|Deriva da «macello».
+macellerie|0211001|Deriva da «macello».
+pizzeria|0210001|Deriva da «pizza».
+pizzerie|0211001|Deriva da «pizza».
+cartoleria|0210001|Deriva da «carta».
+cartolerie|0211001|Deriva da «carta».
+saliera|0210001|Deriva da «sale».
+saliere|0211001|Deriva da «sale».
+teiera|0210001|Deriva da «tè».
+teiere|0211001|Deriva da «tè».
+fruttiera|0210001|Deriva da «frutta».
+fruttiere|0211001|Deriva da «frutta».
+scarpiera|0210001|Deriva da «scarpa».
+scarpiere|0211001|Deriva da «scarpa».
+pescheria|0210001|Deriva da «pesce».
+pescherie|0211001|Deriva da «pesce».
+amicizia|0210101|Deriva da «amico».
+amicizie|0211101|Deriva da «amico».
+bellezza|0210101|Deriva da «bello».
+bellezze|0211101|Deriva da «bello».
+tristezza|0210101|Deriva da «triste».
+tristezze|0211101|Deriva da «triste».
+gentilezza|0210101|Deriva da «gentile».
+gentilezze|0211101|Deriva da «gentile».
+allegria|0210101|Deriva da «allegro».
+allegrie|0211101|Deriva da «allegro».
+gelosia|0210101|Deriva da «geloso».
+gelosie|0211101|Deriva da «geloso».
+scolaresca|0210011|Deriva da «scuola».
+scolaresche|0211011|Deriva da «scuola».
+pineta|0210011|Deriva da «pino».
+pinete|0211011|Deriva da «pino».
+tifoseria|0210011|Deriva da «tifoso».
+tifoserie|0211011|Deriva da «tifoso».
+dentatura|0210011|Deriva da «dente».
+dentature|0211011|Deriva da «dente».
+fogliame|0200011|Deriva da «foglia».
+fogliami|0201011|Deriva da «foglia».
+pollame|0200011|Deriva da «pollo».
+pollami|0201011|Deriva da «pollo».
+uliveto|0200011|Deriva da «ulivo».
+uliveti|0201011|Deriva da «ulivo».
+agrumeto|0200011|Deriva da «agrume».
+agrumeti|0201011|Deriva da «agrume».
+ragazzino|0000002|Deriva da «ragazzo».
+ragazzini|0001002|Deriva da «ragazzo».
+ragazzaccio|0000002|Deriva da «ragazzo».
+ragazzacci|0001002|Deriva da «ragazzo».
+bambinone|0000002|Deriva da «bambino».
+bambinoni|0001002|Deriva da «bambino».
+omone|0000002|Deriva da «uomo».
+omoni|0001002|Deriva da «uomo».
+fratellino|0000002|Deriva da «fratello».
+fratellini|0001002|Deriva da «fratello».
+nonnino|0000002|Deriva da «nonno».
+nonnini|0001002|Deriva da «nonno».
+sorellina|0010002|Deriva da «sorella».
+sorelline|0011002|Deriva da «sorella».
+bambinetta|0010002|Deriva da «bambina».
+bambinette|0011002|Deriva da «bambina».
+nonnina|0010002|Deriva da «nonna».
+nonnine|0011002|Deriva da «nonna».
+donnona|0010002|Deriva da «donna».
+donnone|0011002|Deriva da «donna».
+gattino|0100002|Deriva da «gatto».
+gattini|0101002|Deriva da «gatto».
+cagnolino|0100002|Deriva da «cane».
+cagnolini|0101002|Deriva da «cane».
+cagnaccio|0100002|Deriva da «cane».
+cagnacci|0101002|Deriva da «cane».
+orsetto|0100002|Deriva da «orso».
+orsetti|0101002|Deriva da «orso».
+lupacchiotto|0100002|Deriva da «lupo».
+lupacchiotti|0101002|Deriva da «lupo».
+topolino|0100002|Deriva da «topo».
+topolini|0101002|Deriva da «topo».
+uccellino|0100002|Deriva da «uccello».
+uccellini|0101002|Deriva da «uccello».
+leoncino|0100002|Deriva da «leone».
+leoncini|0101002|Deriva da «leone».
+librone|0200002|Deriva da «libro».
+libroni|0201002|Deriva da «libro».
+libretto|0200002|Deriva da «libro».
+libretti|0201002|Deriva da «libro».
+tavolino|0200002|Deriva da «tavolo».
+tavolini|0201002|Deriva da «tavolo».
+ventaccio|0200002|Deriva da «vento».
+ventacci|0201002|Deriva da «vento».
+lettino|0200002|Deriva da «letto».
+lettini|0201002|Deriva da «letto».
+alberello|0200002|Deriva da «albero».
+alberelli|0201002|Deriva da «albero».
+sassolino|0200002|Deriva da «sasso».
+sassolini|0201002|Deriva da «sasso».
+piedone|0200002|Deriva da «piede».
+piedoni|0201002|Deriva da «piede».
+nasino|0200002|Deriva da «naso».
+nasini|0201002|Deriva da «naso».
+paesino|0200002|Deriva da «paese».
+paesini|0201002|Deriva da «paese».
+quadernetto|0200002|Deriva da «quaderno».
+quadernetti|0201002|Deriva da «quaderno».
+casetta|0210002|Deriva da «casa».
+casette|0211002|Deriva da «casa».
+casona|0210002|Deriva da «casa».
+casone|0211002|Deriva da «casa».
+manina|0210002|Deriva da «mano».
+manine|0211002|Deriva da «mano».
+stradina|0210002|Deriva da «strada».
+stradine|0211002|Deriva da «strada».
+parolaccia|0210002|Deriva da «parola».
+parolacce|0211002|Deriva da «parola».
+borsetta|0210002|Deriva da «borsa».
+borsette|0211002|Deriva da «borsa».
+stellina|0210002|Deriva da «stella».
+stelline|0211002|Deriva da «stella».
+finestrella|0210002|Deriva da «finestra».
+finestrelle|0211002|Deriva da «finestra».
+boccaccia|0210002|Deriva da «bocca».
+boccacce|0211002|Deriva da «bocca».
+barchetta|0210002|Deriva da «barca».
+barchette|0211002|Deriva da «barca».
+capostazione|0000003
+capistazione|0001003
+caposquadra|0000003
+capisquadra|0001003
+capotreno|0000003
+capitreno|0001003
+pescecane|0100003
+pescecani|0101003
+pescespada|0100003
+pescispada|0101003
+arcobaleno|0200003
+arcobaleni|0201003
+francobollo|0200003
+francobolli|0201003
+pianoforte|0200003
+pianoforti|0201003
+portafoglio|0200003
+portafogli|0201003
+passaporto|0200003
+passaporti|0201003
+asciugamano|0200003
+asciugamani|0201003
+salvadanaio|0200003
+salvadanai|0201003
+grattacielo|0200003
+grattacieli|0201003
+marciapiede|0200003
+marciapiedi|0201003
+segnalibro|0200003
+segnalibri|0201003
+capolavoro|0200003
+capolavori|0201003
+cassaforte|0210003
+casseforti|0211003
+ferrovia|0210003
+ferrovie|0211003
+banconota|0210003
+banconote|0211003
+autostrada|0210003
+autostrade|0211003
+cassapanca|0210003
+cassapanche|0211003
+madreperla|0210003
+madreperle|0211003
+nipote|0020000
+nipoti|0021000
+cantante|0020000
+cantanti|0021000
+cliente|0020000
+clienti|0021000
+giornalista|0020001|Deriva da «giornale».
+giornalisti|0021001|Deriva da «giornale».
+artista|0020001|Deriva da «arte».
+artisti|0021001|Deriva da «arte».
+dentista|0020001|Deriva da «dente».
+dentisti|0021001|Deriva da «dente».
+pianista|0020001|Deriva da «piano».
+pianisti|0021001|Deriva da «piano».
+re|0002000
+papà|0002000
+camion|0202000
+computer|0202000
+caffè|0202000
+film|0202000
+sport|0202000
+bar|0202000
+gorilla|0102000
+città|0212000
+moto|0212000
+virtù|0212100
+bontà|0212101|Deriva da «buono».
+cavatappi|0202003
+apriscatole|0202003
+portachiavi|0202003
+portalettere|0002003
+lavastoviglie|0212003
+Marco|1000000
+Luca|1000000
+Matteo|1000000
+Giovanni|1000000
+Paolo|1000000
+Francesco|1000000
+Alessandro|1000000
+Davide|1000000
+Lorenzo|1000000
+Pietro|1000000
+Giorgio|1000000
+Stefano|1000000
+Antonio|1000000
+Giuseppe|1000000
+Riccardo|1000000
+Tommaso|1000000
+Filippo|1000000
+Edoardo|1000000
+Federico|1000000
+Simone|1000000
+Roberto|1000000
+Mario|1000000
+Carlo|1000000
+Enrico|1000000
+Fabio|1000000
+Giulia|1010000
+Sofia|1010000
+Martina|1010000
+Chiara|1010000
+Anna|1010000
+Sara|1010000
+Emma|1010000
+Alice|1010000
+Aurora|1010000
+Giorgia|1010000
+Francesca|1010000
+Elisa|1010000
+Laura|1010000
+Marta|1010000
+Elena|1010000
+Beatrice|1010000
+Greta|1010000
+Vittoria|1010000
+Matilde|1010000
+Ilaria|1010000
+Paola|1010000
+Silvia|1010000
+Valentina|1010000
+Camilla|1010000
+Maria|1010000
+Fido|1100000
+Pluto|1100000
+Fuffi|1100000
+Dumbo|1100000
+Bambi|1100000
+Po|1200000
+Tevere|1200000
+Arno|1200000
+Adige|1200000
+Piave|1200000
+Ticino|1200000
+Vesuvio|1200000
+Cervino|1200000
+Mediterraneo|1200000
+Brasile|1200000
+Giappone|1200000
+Portogallo|1200000
+Italia|1210000
+Francia|1210000
+Spagna|1210000
+Germania|1210000
+Grecia|1210000
+Europa|1210000
+Africa|1210000
+Asia|1210000
+Sicilia|1210000
+Sardegna|1210000
+Toscana|1210000
+Puglia|1210000`.split("\n").map(r=>r.split("|"));
+const $=id=>document.getElementById(id);
+const esatta=(r,k)=>{const c=turno[i][1][r];return (c=="2"&&(r==2||r==3))||+c==k};
+const ENTR=" Attenzione: alcuni nomi sono invariabili e non si capisce se sono maschili o femminili (o singolari o plurali) senza l’articolo o il contesto: in quel caso sono giuste entrambe le risposte.";
+const AIUTI=[
+["Il nome comune indica un elemento qualsiasi di un gruppo, in modo generico. Si scrive con la minuscola. Esempi: fiume, bambino, città.","Il nome proprio indica un preciso essere o luogo e lo distingue dagli altri. Si scrive con la maiuscola. Esempi: Marco, Tevere, Torino."],
+["I nomi di persona indicano esseri umani. Esempi: maestro, nonna, Luca.","I nomi di animale indicano gli animali. Esempi: tigre, rondine, Pluto.","I nomi di cosa indicano tutto ciò che non è persona né animale: oggetti, luoghi, idee, sentimenti. Esempi: sedia, Roma, gioia."],
+["Il nome maschile vuole articoli come il, lo, un, uno. Esempi: il banco, lo zaino."+ENTR,"Il nome femminile vuole articoli come la, le, una. Esempi: la penna, una stella."+ENTR],
+["Il nome singolare indica un solo elemento (o un solo gruppo). Esempi: albero, classe."+ENTR,"Il nome plurale indica più elementi. Esempi: alberi, classi."+ENTR],
+["Il nome concreto indica ciò che si può percepire con i cinque sensi. Esempi: pane, vento, musica.","Il nome astratto indica idee, sentimenti e qualità che si possono solo pensare o provare. Esempi: libertà, tristezza, bontà."],
+["Il nome individuale indica un solo essere o una sola cosa; al plurale, più di uno. Esempi: pecora, soldato, navi.","Il nome collettivo, anche al singolare, indica un insieme di elementi. Esempi: mandria, folla, esercito."],
+["Il nome primitivo non deriva da nessun’altra parola: è formato solo dalla radice e dalla desinenza. Esempi: pane, carta, mare.","Il nome derivato nasce da un primitivo aggiungendo un prefisso o un suffisso e cambia significato. Esempi: panettiere (da pane), marinaio (da mare).","Il nome alterato cambia solo una sfumatura: piccolo, grande, grazioso o brutto. Esempi: manina, nasone, tempaccio.","Il nome composto è formato dall’unione di due parole. Esempi: apriscatole, cavatappi, pianoforte."]];
+let turno,i,monete,serie,perfetti,sel;
+function nuova(){turno=[...NOMI].sort(()=>Math.random()-.5).slice(0,10);i=monete=serie=perfetti=0;mostra()}
+function hud(){$("liv").textContent=`Livello ${Math.min(i+1,10)}/10`;$("mon").textContent=`🍕 ${monete}`;$("serie").textContent=`🔥 ${serie}`}
+function mostra(){
+ sel=[];hud();
+ $("nome").textContent=turno[i][0];$("xp").style.width=i*10+"%";$("esito").textContent="";$("via").hidden=true;
+ domanda();
+}
+function domanda(){
+ const r=sel.length,d=document.createElement("div");d.className="riga";
+ $("cont").hidden=true;$("esito").textContent="";
+ $("sotto").textContent=`Domanda ${r+1} di 7: scegli la risposta.`;
+ CAT[r].forEach((t,k)=>{const b=document.createElement("button");b.textContent=t;
+  b.onclick=()=>rispondi(r,k,d);
+  const a=document.createElement("button"),w=document.createElement("div");w.className="op";
+  a.className="aiuto";a.textContent="?";a.setAttribute("aria-label","Spiegazione: "+t);
+  a.onclick=()=>{$("itit").textContent=t;$("itesto").textContent=AIUTI[r][k];$("info").showModal()};
+  w.append(b,a);d.append(w)});
+ $("scelte").replaceChildren(d);
+}
+function rispondi(r,k,d){
+ const gg=CAT[r].map((_,j)=>esatta(r,j)),g=gg.indexOf(true),both=gg.filter(x=>x).length>1,ok=gg[k];sel.push(k);
+ d.querySelectorAll(".op>button:first-child").forEach((b,j)=>{b.disabled=true;if(gg[j])b.classList.add("giusto");else if(j==k)b.classList.add("sbagliato")});
+ let m=ok?`\u2714 Giusto! \u00c8 ${CAT[r][k].toLowerCase()}. ${AIUTI[r][k]}`:`\u2718 Sbagliato. Hai scelto \u00ab${CAT[r][k]}\u00bb: ${AIUTI[r][k]} Questa parola per\u00f2 \u00e8 ${CAT[r][g].toLowerCase()}. ${AIUTI[r][g]}`;
+ if(both)m=`\u2714 Giusto! Questo nome \u00e8 invariabile: senza articolo \u00e8 giusto sia \u00ab${CAT[r][0]}\u00bb sia \u00ab${CAT[r][1]}\u00bb. Si capisce dall\u2019articolo o dal contesto (per esempio ${r==2?"\u00abil\u00bb o \u00abla\u00bb":"\u00abil\u00bb o \u00abi\u00bb"}).`;
+ if(r==6&&turno[i][2])m+=" "+turno[i][2].replace("Deriva da",g==2?"\u00c8 un\u2019alterazione di":"Deriva da");
+ $("esito").textContent=m;
+ $("cont").textContent=sel.length<7?"Avanti":"Vedi il riepilogo";$("cont").hidden=false;$("cont").focus();
+}
+$("cont").onclick=()=>sel.length<7?domanda():riepilogo();
+function riepilogo(){
+ let ok=0;const cod=turno[i][1];
+ $("lista").replaceChildren(...CAT.map((op,r)=>{
+  const li=document.createElement("li"),g=op.map((_,j)=>j).filter(j=>esatta(r,j)).map(j=>op[j]).join(" o ");
+  if(esatta(r,sel[r])){ok++;li.textContent="✔ "+op[sel[r]]+(g.includes(" o ")?" (giuste entrambe)":"")}else{li.className="err";li.textContent=`✘ Hai scelto ${op[sel[r]]}. Risposta giusta: ${g}`}
+  return li}));
+ monete+=ok;
+ if(ok==7){serie++;perfetti++;monete+=3;$("av").classList.remove("salta");void $("av").offsetWidth;$("av").classList.add("salta")}else serie=0;
+ $("tit").textContent=`${turno[i][0]}: ${ok} su 7`;
+ $("nota").textContent=(ok==7?"Perfetto! +10 fette di pizza 🍕 ":"")+(turno[i][2]||"").replace("Deriva da",cod[6]=="2"?"È un’alterazione di":"Deriva da");
+ $("avanti").textContent=i<9?"Prossimo livello":"Vedi il risultato";
+ $("scelte").replaceChildren();$("cont").hidden=true;$("esito").textContent="";hud();$("fin").showModal();
+}
+$("avanti").onclick=()=>$("fin").close();
+$("fin").onclose=()=>{i++;i<10?mostra():fine()};
+$("via").onclick=()=>nuova();
+function fine(){
+ hud();$("xp").style.width="100%";$("via").hidden=false;
+ $("nome").textContent=perfetti>=8?"Campione!":perfetti>=5?"Ottimo lavoro!":"Continua ad allenarti!";
+ $("sotto").textContent=`Hai raccolto ${monete} fette di pizza 🍕 su 100.`;
+ $("esito").textContent=`Nomi analizzati senza errori: ${perfetti} su 10.`;$("via").textContent="Gioca ancora";
+}
+nuova();
+$("inizia").onclick=()=>{$("benvenuto").hidden=true;document.querySelector("main").hidden=false;scrollTo(0,0)};
+</script>
+</body>
+</html>
